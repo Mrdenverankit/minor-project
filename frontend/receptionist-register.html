@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reception Registration | Healthcare Management System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="brand">
+        <img class="brand-icon" src="assets/hms-logo.svg" alt="HMS logo">
+        <h1>Receptionist Registration</h1>
+        <p>Create a patient check-in and appointment desk account</p>
+      </div>
+      <div id="alert" class="alert" role="alert"></div>
+      <form id="receptionistRegisterForm" novalidate>
+        <div class="form-group"><label for="full_name">Full name</label><input id="full_name" maxlength="100" required><div class="field-error" id="full_nameError"></div></div>
+        <div class="form-group"><label for="email">Email</label><input type="email" id="email" autocomplete="email" required><div class="field-error" id="emailError"></div></div>
+        <div class="form-group"><label for="phone">Phone</label><input type="tel" id="phone" autocomplete="tel" required><div class="field-error" id="phoneError"></div></div>
+        <div class="form-group"><label for="password">Password</label><input type="password" id="password" autocomplete="new-password" required><div class="field-error" id="passwordError"></div></div>
+        <div class="form-group"><label for="confirm_password">Confirm password</label><input type="password" id="confirm_password" autocomplete="new-password" required><div class="field-error" id="confirm_passwordError"></div></div>
+        <button type="submit" class="btn" id="receptionistRegisterBtn">Create receptionist account</button>
+      </form>
+      <div class="auth-links">Already registered? <a href="receptionist-login.html">Reception sign in</a></div>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script src="js/receptionist-register.js"></script>
+</body>
+</html>

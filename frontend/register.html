@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register | Healthcare Management System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="brand">
+        <img class="brand-icon" src="assets/hms-logo.svg" alt="HMS logo">
+        <h1>Patient Registration</h1>
+        <p>Create your patient account</p>
+      </div>
+
+      <div id="alert" class="alert" role="alert"></div>
+
+      <form id="registerForm" novalidate>
+        <div class="form-group">
+          <label for="full_name">Full name</label>
+          <input type="text" id="full_name" name="full_name" maxlength="100" required>
+          <div class="field-error" id="full_nameError"></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="gender">Gender</label>
+            <select id="gender" name="gender" required>
+              <option value="">Select</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+            <div class="field-error" id="genderError"></div>
+          </div>
+          <div class="form-group">
+            <label for="date_of_birth">Date of birth</label>
+            <input type="date" id="date_of_birth" name="date_of_birth" required>
+            <div class="field-error" id="date_of_birthError"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" autocomplete="email" maxlength="120" required>
+          <div class="field-error" id="emailError"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Phone</label>
+          <input type="tel" id="phone" name="phone" autocomplete="tel" required>
+          <div class="field-error" id="phoneError"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" autocomplete="new-password" required>
+          <div class="field-error" id="passwordError"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="confirm_password">Confirm password</label>
+          <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required>
+          <div class="field-error" id="confirm_passwordError"></div>
+        </div>
+
+        <button type="submit" class="btn" id="registerBtn">Create account</button>
+      </form>
+
+      <div class="auth-links">
+        Already registered? <a href="login.html">Log in</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/register.js"></script>
+</body>
+</html>

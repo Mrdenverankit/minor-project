@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patients | Healthcare Management System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <style>
+    .toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; }
+    .toolbar input, .toolbar select { min-width: 180px; padding: 10px 12px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 15px; }
+    .toolbar input { flex: 1; }
+    .btn-primary { padding: 10px 18px; border: none; border-radius: 8px; background: var(--blue-700); color: #fff; font-weight: 600; cursor: pointer; }
+    .btn-primary:hover { background: var(--blue-900); }
+    .btn-danger { padding: 6px 12px; border: 1px solid var(--danger); border-radius: 8px; background: #fff; color: var(--danger); font-size: 13px; cursor: pointer; }
+    .btn-link { padding: 6px 12px; border: 1px solid var(--blue-700); border-radius: 8px; background: #fff; color: var(--blue-700); font-size: 13px; cursor: pointer; margin-right: 6px; }
+    .form-panel { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 24px; display: none; }
+    .form-panel.show { display: block; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    .form-grid label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .form-grid input, .form-grid select, .form-grid textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 14px; font-family: inherit; }
+    .form-actions { margin-top: 14px; display: flex; gap: 10px; justify-content: flex-end; }
+    .btn-cancel { padding: 10px 18px; border: 1px solid var(--gray-200); border-radius: 8px; background: #fff; cursor: pointer; }
+    .field-error { color: var(--danger); font-size: 12px; min-height: 0; }
+    .details-panel { display: none; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 24px; }
+    .details-panel.show { display: block; }
+    .details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .details-grid div { min-width: 0; }
+    .details-grid dt { font-size: 12px; font-weight: 700; color: var(--gray-500); margin-bottom: 4px; }
+    .details-grid dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+  </style>
+</head>
+<body data-role="">
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="menu-btn" id="menuBtn" aria-label="Toggle menu">&#9776;</button>
+        <div class="topbar-title">Patient Management</div>
+        <div class="topbar-right">
+          <div class="profile">
+            <span class="profile-name" id="userName"></span>
+            <button class="btn-small" id="logoutBtn">Logout</button>
+          </div>
+        </div>
+      </header>
+      <main class="content">
+        <div id="alert" class="alert" role="alert"></div>
+
+        <div class="toolbar">
+          <input type="search" id="searchBox" placeholder="Search by name, patient code or phone">
+          <select id="statusFilter" aria-label="Filter patients by status" style="display:none">
+            <option value="all">All patient records</option>
+            <option value="active">Active</option>
+            <option value="inactive">Archived</option>
+          </select>
+          <button class="btn-primary" id="addBtn" style="display:none">+ Register patient</button>
+        </div>
+
+        <section class="details-panel" id="detailsPanel" aria-live="polite">
+          <div class="toolbar">
+            <h2 class="panel-title" id="detailsTitle" style="border:none;padding:0;flex:1"></h2>
+            <button type="button" class="btn-cancel" id="closeDetailsBtn">Close details</button>
+          </div>
+          <dl class="details-grid" id="detailsGrid"></dl>
+        </section>
+
+        <section class="form-panel" id="formPanel">
+          <h2 class="panel-title" style="border:none;padding:0 0 12px;" id="formTitle">Register patient</h2>
+          <form id="patientForm" novalidate>
+            <div class="form-grid">
+              <div><label for="full_name">Full name *</label><input id="full_name" required><div class="field-error" id="e_full_name"></div></div>
+              <div><label for="gender">Gender *</label>
+                <select id="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+                <div class="field-error" id="e_gender"></div></div>
+              <div><label for="date_of_birth">Date of birth *</label><input type="date" id="date_of_birth"><div class="field-error" id="e_date_of_birth"></div></div>
+              <div><label for="phone">Phone *</label><input id="phone"><div class="field-error" id="e_phone"></div></div>
+              <div><label for="email">Email</label><input type="email" id="email"><div class="field-error" id="e_email"></div></div>
+              <div><label for="blood_group">Blood group</label>
+                <select id="blood_group"><option value="">Unknown</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+              <div><label for="emergency_contact_name">Emergency contact name</label><input id="emergency_contact_name"></div>
+              <div><label for="emergency_contact_phone">Emergency contact phone</label><input id="emergency_contact_phone"><div class="field-error" id="e_emergency_contact_phone"></div></div>
+              <div class="full"><label for="address">Address</label><input id="address"></div>
+              <div class="full"><label for="medical_history">Medical history</label><textarea id="medical_history" rows="3"></textarea></div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn-cancel" id="cancelBtn">Cancel</button>
+              <button type="submit" class="btn-primary" id="saveBtn">Save</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Code</th><th>Name</th><th>Gender</th><th>DOB</th><th>Phone</th><th>Blood</th><th id="statusHeading" style="display:none">Status</th><th>Actions</th></tr></thead>
+              <tbody id="rows"><tr><td colspan="7" class="empty">Loading...</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script src="js/patients.js"></script>
+</body>
+</html>

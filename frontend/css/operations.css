@@ -1,0 +1,30 @@
+.module-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+.module-description { color: var(--gray-500); margin: 0 0 18px; line-height: 1.5; }
+.form-panel { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 24px; }
+.form-panel[hidden] { display: none; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.form-grid .full { grid-column: 1 / -1; }
+.form-grid label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+.form-grid input, .form-grid select, .form-grid textarea { width: 100%; padding: 10px 11px; border: 1px solid var(--gray-200); border-radius: 8px; font: inherit; }
+.form-grid textarea { min-height: 82px; resize: vertical; }
+.form-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.btn-primary { padding: 10px 18px; border: 0; border-radius: 8px; background: var(--blue-700); color: #fff; font-weight: 600; cursor: pointer; }
+.btn-primary:hover { background: var(--blue-900); }
+.btn-primary:disabled { opacity: .65; cursor: wait; }
+.table-actions { display: flex; align-items: center; gap: 6px; }
+.table-actions select { max-width: 150px; padding: 6px; border: 1px solid var(--gray-200); border-radius: 6px; }
+.btn-action { padding: 6px 10px; border: 1px solid var(--blue-700); border-radius: 7px; color: var(--blue-700); background: white; cursor: pointer; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.report-card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+.report-card strong { display: block; color: var(--blue-900); font-size: 22px; margin-top: 6px; }
+.inline-note { color: var(--gray-500); font-size: 13px; }
+.medicine-editor { padding: 12px; border: 1px solid var(--gray-200); border-radius: 10px; background: #f8fafc; }
+.medicine-rows { display: grid; gap: 8px; margin: 8px 0; }
+.medicine-row { display: grid; grid-template-columns: minmax(150px, 1.4fr) repeat(4, minmax(90px, 1fr)) auto; gap: 8px; align-items: center; }
+.bill-item-row { grid-template-columns: minmax(100px, .7fr) minmax(150px, 1.2fr) minmax(150px, 1.2fr) repeat(2, minmax(90px, .8fr)) auto; }
+.medicine-row input, .medicine-row select { min-width: 0; }
+@media (max-width: 600px) {
+  .module-toolbar { align-items: flex-start; flex-direction: column; }
+  .table-actions { align-items: stretch; flex-direction: column; }
+  .medicine-row, .bill-item-row { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doctor Sign In | Healthcare Management System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-login-role="doctor">
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="brand">
+        <img class="brand-icon" src="assets/hms-logo.svg" alt="HMS logo">
+        <h1>Doctor Sign In</h1>
+        <p>Review checkups, health records and prescriptions</p>
+      </div>
+      <div id="alert" class="alert" role="alert"></div>
+      <form id="loginForm" novalidate>
+        <div class="form-group">
+          <label for="email">Doctor email</label>
+          <input type="email" id="email" name="email" autocomplete="username" required>
+          <div class="field-error" id="emailError"></div>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" required>
+          <div class="field-error" id="passwordError"></div>
+        </div>
+        <button type="submit" class="btn" id="loginBtn">Doctor sign in</button>
+      </form>
+      <div class="auth-links">
+        <a href="doctor-register.html">Create doctor account</a><br><br>
+        <a href="login.html">Patient or other staff sign in</a><br><br>
+        <a href="#" id="forgotLink">Forgot password?</a>
+      </div>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>

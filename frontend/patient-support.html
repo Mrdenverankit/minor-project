@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Customer Support | Healthcare Management System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/support.css">
+</head>
+<body data-support-role="patient">
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="menu-btn" id="menuBtn" aria-label="Toggle menu">&#9776;</button>
+        <div class="topbar-title">Patient Customer Support</div>
+        <div class="topbar-right">
+          <div class="profile">
+            <span class="profile-name" id="userName"></span>
+            <button class="btn-small" id="logoutBtn">Logout</button>
+          </div>
+        </div>
+      </header>
+      <main class="content">
+        <h1 class="page-heading">Customer Support</h1>
+        <div id="alert" class="alert" role="alert"></div>
+        <section class="support-module" aria-labelledby="patient-support-title">
+          <h2 id="patient-support-title">Patient Help Desk</h2>
+          <p>For appointments, billing, reports, prescriptions or account help.</p>
+          <div class="support-grid">
+            <a class="support-item" href="mailto:patient-support@hms.demo">
+              <span>Email</span>
+              <strong>patient-support@hms.demo</strong>
+            </a>
+            <a class="support-item" href="tel:+919876543211">
+              <span>Phone</span>
+              <strong>+91 98765 43211</strong>
+            </a>
+          </div>
+          <section class="support-info-grid" aria-label="Medicine and health information">
+            <article class="support-info">
+              <h3>Medicine safety</h3>
+              <ul>
+                <li>Take medicines only as directed by your doctor or pharmacist; do not change a dose or stop a prescribed medicine without asking them.</li>
+                <li>Check the label and expiry date, and never share prescription medicines.</li>
+                <li>Tell your doctor or pharmacist about allergies and any other medicines or supplements you take.</li>
+                <li>Keep medicines safely out of children's reach.</li>
+              </ul>
+            </article>
+            <article class="support-info">
+              <h3>Everyday health</h3>
+              <ul>
+                <li>Choose balanced meals, drink water regularly, and make time for physical activity and enough sleep.</li>
+                <li>Wash your hands regularly and keep up with routine health checkups.</li>
+                <li>For health concerns or personal advice, contact a qualified healthcare professional.</li>
+              </ul>
+            </article>
+          </section>
+          <p class="support-disclaimer">This information is for general education only. It does not replace medical advice, diagnosis or treatment. For a medical emergency, contact local emergency services immediately.</p>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script src="js/support-widget.js"></script>
+  <script src="js/support.js"></script>
+</body>
+</html>

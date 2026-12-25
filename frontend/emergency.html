@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Emergency | Healthcare Management System</title>
+  <link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/dashboard.css"><link rel="stylesheet" href="css/operations.css">
+</head>
+<body data-module="emergency">
+  <div class="app"><aside class="sidebar" id="sidebar"></aside><div class="main">
+    <header class="topbar"><button class="menu-btn" id="menuBtn" aria-label="Toggle menu">&#9776;</button><div class="topbar-title" id="pageTitle">Emergency Cases</div><div class="profile"><span class="profile-name" id="userName"></span><button class="btn-small" id="logoutBtn">Logout</button></div></header>
+    <main class="content"><div id="alert" class="alert" role="alert"></div><p class="module-description">Register urgent arrivals and track their treatment status. Critical cases should be handled through the hospital's emergency procedures immediately.</p>
+      <section class="form-panel" id="formPanel" hidden><h2 class="panel-title">Register emergency case</h2><form id="moduleForm"><div class="form-grid" id="formFields"></div><div class="form-actions"><button class="btn-primary" id="saveBtn" type="submit">Register case</button></div></form></section>
+      <section class="panel" id="tablePanel"><div class="table-wrap"><table><thead id="tableHead"></thead><tbody id="tableBody"><tr><td class="empty">Loading...</td></tr></tbody></table></div></section>
+    </main></div></div>
+  <script src="js/api.js"></script><script src="js/operations.js"></script>
+</body></html>

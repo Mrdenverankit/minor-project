@@ -1,0 +1,133 @@
+.support-module {
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  max-width: 760px;
+}
+
+.support-module h2 {
+  margin: 0 0 8px;
+  color: var(--blue-900);
+}
+
+.support-module p {
+  margin: 0 0 20px;
+  color: var(--gray-700);
+  line-height: 1.5;
+}
+
+.support-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.support-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
+  background: #fbfdff;
+  color: var(--blue-900);
+  text-decoration: none;
+}
+
+.support-item span {
+  color: var(--gray-500);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.support-item:hover {
+  border-color: var(--blue-500);
+  background: var(--blue-100);
+}
+
+.support-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.support-info {
+  padding: 18px;
+  border-radius: 8px;
+  background: var(--blue-100);
+}
+
+.support-info h3 {
+  margin: 0 0 10px;
+  color: var(--blue-900);
+}
+
+.support-info ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--gray-700);
+  line-height: 1.55;
+}
+
+.support-info li + li {
+  margin-top: 7px;
+}
+
+.support-module .support-disclaimer {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border-left: 3px solid var(--blue-500);
+  border-radius: 4px;
+  background: #f4f8fc;
+  font-size: 13px;
+}
+
+.support-shortcut {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 17px 11px 12px;
+  border-radius: 999px;
+  background: var(--blue-700);
+  box-shadow: 0 5px 16px rgba(11, 58, 103, 0.28);
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.support-shortcut:hover {
+  background: var(--blue-900);
+}
+
+.support-shortcut:focus-visible {
+  outline: 3px solid var(--blue-500);
+  outline-offset: 3px;
+}
+
+.support-shortcut-icon {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--blue-700);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .support-shortcut {
+    right: 14px;
+    bottom: 14px;
+  }
+}

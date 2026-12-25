@@ -1,0 +1,23 @@
+CREATE TABLE IF NOT EXISTS patient_checkups (
+    id              INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    patient_id      INT UNSIGNED NOT NULL,
+    doctor_id       INT UNSIGNED NOT NULL,
+    receptionist_id INT UNSIGNED NOT NULL,
+    appointment_id  INT UNSIGNED NULL,
+    temperature_c   DECIMAL(4,1) NULL,
+    systolic_bp     SMALLINT UNSIGNED NULL,
+    diastolic_bp    SMALLINT UNSIGNED NULL,
+    pulse_bpm       SMALLINT UNSIGNED NULL,
+    weight_kg       DECIMAL(5,2) NULL,
+    complaint       VARCHAR(1000) NOT NULL,
+    reception_notes TEXT NULL,
+    status          ENUM('Waiting','In Consultation','Completed') NOT NULL DEFAULT 'Waiting',
+    created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_checkup_patient FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
+    CONSTRAINT fk_checkup_doctor FOREIGN KEY (doctor_id) REFERENCES doctors(id),
+    CONSTRAINT fk_checkup_receptionist FOREIGN KEY (receptionist_id) REFERENCES users(id),
+    CONSTRAINT fk_checkup_appointment FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE SET NULL,
+    INDEX idx_checkup_doctor_status (doctor_id, status, created_at),
+    INDEX idx_checkup_patient_date (patient_id, created_at)
+) ENGINE=InnoDB;

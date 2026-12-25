@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | Healthcare Management System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div class="brand">
+        <img class="brand-icon" src="assets/hms-logo.svg" alt="HMS logo">
+        <h1>Healthcare Management System</h1>
+        <p>Sign in to your account</p>
+      </div>
+
+      <div id="alert" class="alert" role="alert"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" autocomplete="username" required>
+          <div class="field-error" id="emailError"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" autocomplete="current-password" required>
+          <div class="field-error" id="passwordError"></div>
+        </div>
+
+        <button type="submit" class="btn" id="loginBtn">Log in</button>
+      </form>
+
+      <div class="auth-links">
+        <a href="register.html">New patient? Create an account</a><br><br>
+        <a href="admin-login.html">Administrator? Sign in here</a><br><br>
+        <a href="doctor-login.html">Doctor? Sign in here</a><br><br>
+        <a href="receptionist-login.html">Receptionist? Sign in here</a><br><br>
+        <a href="#" id="forgotLink">Forgot password?</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>

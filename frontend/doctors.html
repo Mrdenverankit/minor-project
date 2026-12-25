@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doctors | Healthcare Management System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <style>
+    .toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; }
+    .toolbar input, .toolbar select { padding: 10px 12px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 15px; }
+    .toolbar input { flex: 1; min-width: 220px; }
+    .btn-primary { padding: 10px 18px; border: none; border-radius: 8px; background: var(--blue-700); color: #fff; font-weight: 600; cursor: pointer; }
+    .btn-primary:hover { background: var(--blue-900); }
+    .btn-danger { padding: 6px 12px; border: 1px solid var(--danger); border-radius: 8px; background: #fff; color: var(--danger); font-size: 13px; cursor: pointer; }
+    .btn-link { padding: 6px 12px; border: 1px solid var(--blue-700); border-radius: 8px; background: #fff; color: var(--blue-700); font-size: 13px; cursor: pointer; margin-right: 6px; }
+    .form-panel { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 24px; display: none; }
+    .form-panel.show { display: block; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .form-grid .full { grid-column: 1 / -1; }
+    .form-grid label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .form-grid input, .form-grid select, .form-grid textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--gray-200); border-radius: 8px; font-size: 14px; font-family: inherit; }
+    .form-actions { margin-top: 14px; display: flex; gap: 10px; justify-content: flex-end; }
+    .btn-cancel { padding: 10px 18px; border: 1px solid var(--gray-200); border-radius: 8px; background: #fff; cursor: pointer; }
+    .field-error { color: var(--danger); font-size: 12px; min-height: 0; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+    .doc-card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; border-top: 4px solid var(--blue-500); }
+    .doc-card h3 { margin: 0 0 4px; font-size: 16px; color: var(--blue-900); }
+    .doc-card .meta { font-size: 13px; color: var(--gray-500); margin-bottom: 10px; }
+    .doc-card .fee { font-weight: 700; color: var(--blue-700); margin: 6px 0 12px; }
+    .off { color: var(--danger); font-size: 12px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="topbar">
+        <button class="menu-btn" id="menuBtn" aria-label="Toggle menu">&#9776;</button>
+        <div class="topbar-title">Doctor Management</div>
+        <div class="topbar-right">
+          <div class="profile">
+            <span class="profile-name" id="userName"></span>
+            <button class="btn-small" id="logoutBtn">Logout</button>
+          </div>
+        </div>
+      </header>
+      <main class="content">
+        <div id="alert" class="alert" role="alert"></div>
+
+        <div class="toolbar">
+          <input type="search" id="searchBox" placeholder="Search by doctor name or specialization">
+          <select id="deptFilter"><option value="">All departments</option></select>
+          <button class="btn-primary" id="addBtn" style="display:none">+ Add doctor</button>
+        </div>
+
+        <section class="form-panel" id="formPanel">
+          <h2 class="panel-title" style="border:none;padding:0 0 12px;" id="formTitle">Add doctor</h2>
+          <form id="doctorForm" novalidate>
+            <div class="form-grid">
+              <div><label for="full_name">Full name *</label><input id="full_name"><div class="field-error" id="e_full_name"></div></div>
+              <div><label for="email">Login email *</label><input type="email" id="email"><div class="field-error" id="e_email"></div></div>
+              <div id="pwWrap"><label for="password">Temporary password *</label><input type="password" id="password" autocomplete="new-password"><div class="field-error" id="e_password"></div></div>
+              <div><label for="phone">Phone *</label><input id="phone"><div class="field-error" id="e_phone"></div></div>
+              <div><label for="department_id">Department *</label><select id="department_id"></select><div class="field-error" id="e_department_id"></div></div>
+              <div><label for="specialization">Specialization *</label><input id="specialization"><div class="field-error" id="e_specialization"></div></div>
+              <div><label for="qualifications">Qualifications *</label><input id="qualifications" placeholder="e.g. MBBS, MD"><div class="field-error" id="e_qualifications"></div></div>
+              <div><label for="experience_years">Experience (years) *</label><input type="number" min="0" max="60" id="experience_years"><div class="field-error" id="e_experience_years"></div></div>
+              <div><label for="consultation_fee">Consultation fee (₹) *</label><input type="number" min="0" step="0.01" id="consultation_fee"><div class="field-error" id="e_consultation_fee"></div></div>
+              <div><label for="is_available">Accepting appointments</label>
+                <select id="is_available"><option value="1">Yes</option><option value="0">No</option></select></div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn-cancel" id="cancelBtn">Cancel</button>
+              <button type="submit" class="btn-primary" id="saveBtn">Save</button>
+            </div>
+          </form>
+        </section>
+
+        <div class="card-grid" id="cards"><div class="empty">Loading...</div></div>
+      </main>
+    </div>
+  </div>
+  <script src="js/api.js"></script>
+  <script src="js/doctors.js"></script>
+</body>
+</html>
