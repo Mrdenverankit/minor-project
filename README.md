@@ -70,6 +70,17 @@ Set-Location backend
 python app.py
 ```
 
+## Render deployment
+
+The repository includes `render.yaml` for a Render Web Service:
+
+1. Create a reachable MySQL 8 database and import `database/healthcare_db.sql`.
+2. In Render, choose **New > Blueprint** and connect this GitHub repository.
+3. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `FRONTEND_ORIGIN`.
+4. Deploy the blueprint. Render starts the service with Gunicorn.
+
+The health endpoint is `/api/health`; it should return `200` only when MySQL is reachable.
+
 Open `http://127.0.0.1:5000/`. This single Flask server serves the frontend and API.
 The backend health endpoint is
 `http://127.0.0.1:5000/api/health`; it reports whether MySQL is reachable.
