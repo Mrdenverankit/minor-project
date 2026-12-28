@@ -3,45 +3,68 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login | Healthcare Management System</title>
+  <meta name="theme-color" content="#f5faf8">
+  <title>Sign in | Healthcare Management System</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth-pages.css">
 </head>
-<body>
-  <div class="auth-wrapper">
-    <div class="auth-card">
-      <div class="brand">
-        <img class="brand-icon" src="assets/hms-logo.svg" alt="HMS logo">
-        <h1>Healthcare Management System</h1>
-        <p>Sign in to your account</p>
+<body class="auth-page" data-auth-role="patient">
+  <main class="auth-shell">
+    <aside class="auth-visual">
+      <img class="auth-photo" src="assets/care-team.jpg" alt="A medical team caring for a patient">
+      <a class="auth-brand" href="index.html">
+        <img src="assets/hms-logo.svg" alt="">
+        <span>HMS<span class="brand-period">.</span></span>
+      </a>
+      <div class="visual-copy">
+        <p class="visual-eyebrow">Care, thoughtfully connected</p>
+        <h2>Your health journey, all in one place.</h2>
+        <p>Stay close to your appointments, care team, and health information.</p>
       </div>
+      <span class="visual-caption">Here for every step of your care</span>
+    </aside>
 
-      <div id="alert" class="alert" role="alert"></div>
+    <section class="auth-content" aria-labelledby="authTitle">
+      <div class="auth-card">
+        <a class="mobile-brand" href="index.html">
+          <img src="assets/hms-logo.svg" alt="">
+          <span>HMS<span class="brand-period">.</span></span>
+        </a>
+        <p class="form-eyebrow">Welcome back</p>
+        <h1 id="authTitle">Sign in to your account</h1>
+        <p class="form-intro">Enter your details to continue to your care.</p>
 
-      <form id="loginForm" novalidate>
-        <div class="form-group">
-          <label for="email">Email</label>
-          <input type="email" id="email" name="email" autocomplete="username" required>
-          <div class="field-error" id="emailError"></div>
+        <div id="alert" class="alert" role="alert"></div>
+
+        <form id="loginForm" novalidate>
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" autocomplete="username" placeholder="you@example.com" required>
+            <div class="field-error" id="emailError"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+            <div class="field-error" id="passwordError"></div>
+          </div>
+
+          <div class="forgot-row"><a href="#" id="forgotLink">Forgot password?</a></div>
+          <button type="submit" class="btn" id="loginBtn">Log in</button>
+        </form>
+
+        <div class="auth-links">
+          <p class="account-prompt">New patient? <a href="register.html">Create an account</a></p>
+          <div class="staff-links">
+            <span>Are you part of our team?</span>
+            <a href="doctor-login.html">Doctor</a>
+            <a href="receptionist-login.html">Receptionist</a>
+            <a href="admin-login.html">Administrator</a>
+          </div>
         </div>
-
-        <div class="form-group">
-          <label for="password">Password</label>
-          <input type="password" id="password" name="password" autocomplete="current-password" required>
-          <div class="field-error" id="passwordError"></div>
-        </div>
-
-        <button type="submit" class="btn" id="loginBtn">Log in</button>
-      </form>
-
-      <div class="auth-links">
-        <a href="register.html">New patient? Create an account</a><br><br>
-        <a href="admin-login.html">Administrator? Sign in here</a><br><br>
-        <a href="doctor-login.html">Doctor? Sign in here</a><br><br>
-        <a href="receptionist-login.html">Receptionist? Sign in here</a><br><br>
-        <a href="#" id="forgotLink">Forgot password?</a>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
 
   <script src="js/api.js"></script>
   <script src="js/login.js"></script>

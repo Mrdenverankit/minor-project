@@ -2,7 +2,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
-from database import execute, query_all, query_one, transaction
+from database import execute, query_all, query_one, transaction, get_db
 from services.auth_service import ServiceError
 from utils.serializers import json_rows
 from utils.security import audit
@@ -298,32 +298,60 @@ def update_medical_record(record_id, data, role, user_id, ip=None):
 
 
 def list_patient_checkups(role, user_id):
-    sql = """
-        SELECT c.id, c.patient_id, p.patient_code, p.full_name AS patient_name,
-               c.doctor_id, u.full_name AS doctor_name, c.appointment_id,
-               c.temperature_c, c.systolic_bp, c.diastolic_bp, c.pulse_bpm,
-               c.weight_kg, c.complaint, c.reception_notes, c.status, c.created_at,
-               mr.id AS medical_record_id, mr.diagnosis, mr.treatment, mr.notes,
-               (SELECT GROUP_CONCAT(DISTINCT CONCAT(
-                   m.name, ' (', pm.dosage, ', ', pm.frequency, ', ',
-                   pm.duration_days, ' days)') SEPARATOR '; ')
-                FROM prescriptions rx
-                JOIN prescription_medicines pm ON pm.prescription_id = rx.id
-                JOIN medicines m ON m.id = pm.medicine_id
-                WHERE rx.medical_record_id = mr.id) AS prescribed_medicines
-        FROM patient_checkups c
-        JOIN patients p ON p.id = c.patient_id
-        JOIN doctors d ON d.id = c.doctor_id
-        JOIN users u ON u.id = d.user_id
-        LEFT JOIN medical_records mr ON mr.checkup_id = c.id
-    """
-    params = ()
+    db = get_db()
+    checkup_filter = {}
     if role == "doctor":
-        sql += " WHERE c.doctor_id = %s"
-        params = (_required_profile(_doctor_id(user_id), "Doctor"),)
+        checkup_filter["doctor_id"] = _required_profile(_doctor_id(user_id), "Doctor")
     elif role != "receptionist":
         raise ServiceError("You do not have permission to view checkups.", status=403)
-    return json_rows(query_all(sql + " ORDER BY c.created_at DESC LIMIT 200", params))
+
+    checkups = list(db.patient_checkups.find(checkup_filter))
+    checkups.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
+    rows = []
+    for checkup in checkups[:200]:
+        patient = db.patients.find_one({"id": checkup.get("patient_id")}) or {}
+        doctor = db.doctors.find_one({"id": checkup.get("doctor_id")}) or {}
+        doctor_user = db.users.find_one({"id": doctor.get("user_id")}) or {}
+        medical_record = db.medical_records.find_one({"checkup_id": checkup.get("id")}) or {}
+
+        prescribed_medicines = []
+        if medical_record.get("id") is not None:
+            prescriptions = db.prescriptions.find({"medical_record_id": medical_record["id"]})
+            for prescription in prescriptions:
+                for item in db.prescription_medicines.find(
+                    {"prescription_id": prescription.get("id")}
+                ):
+                    medicine = db.medicines.find_one({"id": item.get("medicine_id")}) or {}
+                    if medicine.get("name"):
+                        prescribed_medicines.append(
+                            f"{medicine['name']} ({item.get('dosage', '')}, "
+                            f"{item.get('frequency', '')}, {item.get('duration_days', '')} days)"
+                        )
+
+        rows.append({
+            "id": checkup.get("id"),
+            "patient_id": checkup.get("patient_id"),
+            "patient_code": patient.get("patient_code"),
+            "patient_name": patient.get("full_name") or checkup.get("manual_patient_name"),
+            "doctor_id": checkup.get("doctor_id"),
+            "doctor_name": doctor_user.get("full_name"),
+            "appointment_id": checkup.get("appointment_id"),
+            "temperature_c": checkup.get("temperature_c"),
+            "systolic_bp": checkup.get("systolic_bp"),
+            "diastolic_bp": checkup.get("diastolic_bp"),
+            "pulse_bpm": checkup.get("pulse_bpm"),
+            "weight_kg": checkup.get("weight_kg"),
+            "complaint": checkup.get("complaint"),
+            "reception_notes": checkup.get("reception_notes"),
+            "status": checkup.get("status"),
+            "created_at": checkup.get("created_at"),
+            "medical_record_id": medical_record.get("id"),
+            "diagnosis": medical_record.get("diagnosis"),
+            "treatment": medical_record.get("treatment"),
+            "notes": medical_record.get("notes"),
+            "prescribed_medicines": "; ".join(prescribed_medicines),
+        })
+    return json_rows(rows)
 
 
 def create_patient_checkup(data, role, user_id, ip=None):
@@ -475,13 +503,28 @@ def update_lab_report(report_id, data, role, user_id, ip=None):
 
 
 def list_pharmacy():
-    rows = query_all(
-        """SELECT m.id, m.name, m.category, m.unit_price,
-                  COALESCE(SUM(CASE WHEN i.expiry_date >= CURDATE() THEN i.quantity ELSE 0 END), 0) AS stock,
-                  MIN(CASE WHEN i.quantity > 0 AND i.expiry_date >= CURDATE() THEN i.expiry_date END) AS next_expiry
-           FROM medicines m LEFT JOIN medicine_inventory i ON i.medicine_id = m.id
-           GROUP BY m.id, m.name, m.category, m.unit_price ORDER BY m.name"""
-    )
+    db = get_db()
+    today = date.today().isoformat()
+    rows = []
+    for medicine in db.medicines.find().sort("name", 1):
+        batches = list(db.medicine_inventory.find({"medicine_id": medicine["id"]}))
+        valid_batches = [
+            batch for batch in batches
+            if str(batch.get("expiry_date") or "")[:10] >= today
+        ]
+        expiries = [
+            str(batch["expiry_date"])[:10]
+            for batch in valid_batches
+            if int(batch.get("quantity") or 0) > 0 and batch.get("expiry_date")
+        ]
+        rows.append({
+            "id": medicine["id"],
+            "name": medicine.get("name"),
+            "category": medicine.get("category"),
+            "unit_price": medicine.get("unit_price"),
+            "stock": sum(int(batch.get("quantity") or 0) for batch in valid_batches),
+            "next_expiry": min(expiries) if expiries else None,
+        })
     return json_rows(rows)
 
 
@@ -521,27 +564,43 @@ def restock_medicine(data, user_id, ip=None):
 
 
 def list_prescriptions(role, user_id):
-    sql = """
-        SELECT r.id, r.prescription_code, r.patient_id, p.full_name AS patient_name,
-               r.doctor_id, u.full_name AS doctor_name, r.issued_date, r.instructions,
-               GROUP_CONCAT(CONCAT(m.name, ' (', pm.dosage, ', ', pm.frequency, ', ',
-                                  pm.duration_days, ' days)') SEPARATOR '; ') AS medicines
-        FROM prescriptions r
-        JOIN patients p ON p.id = r.patient_id
-        JOIN doctors d ON d.id = r.doctor_id
-        JOIN users u ON u.id = d.user_id
-        LEFT JOIN prescription_medicines pm ON pm.prescription_id = r.id
-        LEFT JOIN medicines m ON m.id = pm.medicine_id
-    """
-    params = ()
+    db = get_db()
+    prescription_filter = {}
     if role == "patient":
-        sql += " WHERE r.patient_id = %s"
-        params = (_required_profile(_patient_id(user_id), "Patient"),)
+        prescription_filter["patient_id"] = _required_profile(_patient_id(user_id), "Patient")
     elif role == "doctor":
-        sql += " WHERE r.doctor_id = %s"
-        params = (_required_profile(_doctor_id(user_id), "Doctor"),)
-    sql += " GROUP BY r.id ORDER BY r.issued_date DESC LIMIT 200"
-    return json_rows(query_all(sql, params))
+        prescription_filter["doctor_id"] = _required_profile(_doctor_id(user_id), "Doctor")
+
+    prescriptions = list(db.prescriptions.find(prescription_filter))
+    prescriptions.sort(key=lambda row: str(row.get("issued_date") or ""), reverse=True)
+    rows = []
+    for prescription in prescriptions[:200]:
+        patient = db.patients.find_one({"id": prescription.get("patient_id")}) or {}
+        doctor = db.doctors.find_one({"id": prescription.get("doctor_id")}) or {}
+        doctor_user = db.users.find_one({"id": doctor.get("user_id")}) or {}
+        medicines = []
+        items = db.prescription_medicines.find(
+            {"prescription_id": prescription.get("id")}
+        )
+        for item in items:
+            medicine = db.medicines.find_one({"id": item.get("medicine_id")}) or {}
+            if medicine.get("name"):
+                medicines.append(
+                    f"{medicine['name']} ({item.get('dosage', '')}, "
+                    f"{item.get('frequency', '')}, {item.get('duration_days', '')} days)"
+                )
+        rows.append({
+            "id": prescription.get("id"),
+            "prescription_code": prescription.get("prescription_code"),
+            "patient_id": prescription.get("patient_id"),
+            "patient_name": patient.get("full_name"),
+            "doctor_id": prescription.get("doctor_id"),
+            "doctor_name": doctor_user.get("full_name"),
+            "issued_date": prescription.get("issued_date"),
+            "instructions": prescription.get("instructions"),
+            "medicines": "; ".join(medicines),
+        })
+    return json_rows(rows)
 
 
 def create_prescription(data, role, user_id, ip=None):
@@ -636,35 +695,63 @@ def create_prescription(data, role, user_id, ip=None):
 
 
 def list_bills(role, user_id):
-    sql = """
-        SELECT b.id, b.bill_number, b.patient_id, p.full_name AS patient_name,
-               b.appointment_id, b.subtotal, b.tax_amount, b.discount_amount,
-               b.total_amount, b.status, b.created_at,
-               COALESCE((SELECT SUM(pay.amount) FROM payments pay
-                         WHERE pay.bill_id = b.id AND pay.status = 'Success'), 0) AS paid_amount,
-               COALESCE((SELECT GROUP_CONCAT(DISTINCT pay.payment_method SEPARATOR ', ')
-                         FROM payments pay
-                         WHERE pay.bill_id = b.id AND pay.status = 'Success'), '') AS payment_modes,
-               COALESCE((SELECT GROUP_CONCAT(
-                    CONCAT(bi.description, ' x', bi.quantity, ' @ ₹', FORMAT(bi.unit_price, 2),
-                           IF(bi.item_type = 'Medicine', CONCAT(' [', bi.dispensing_status, ']'), ''))
-                    SEPARATOR '; ')
-                 FROM bill_items bi WHERE bi.bill_id = b.id), '') AS item_details
-        FROM bills b JOIN patients p ON p.id = b.patient_id
-    """
-    params = ()
+    db = get_db()
+    bill_filter = {}
     if role == "patient":
-        sql += " WHERE b.patient_id = %s"
-        params = (_required_profile(_patient_id(user_id), "Patient"),)
+        bill_filter["patient_id"] = _required_profile(_patient_id(user_id), "Patient")
     elif role == "doctor":
         doctor_id = _required_profile(_doctor_id(user_id), "Doctor")
-        sql += """ WHERE b.patient_id IN (
-            SELECT DISTINCT r.patient_id FROM prescriptions r WHERE r.doctor_id = %s
-            UNION SELECT DISTINCT a.patient_id FROM appointments a WHERE a.doctor_id = %s
-            UNION SELECT DISTINCT c.patient_id FROM patient_checkups c WHERE c.doctor_id = %s
-        )"""
-        params = (doctor_id, doctor_id, doctor_id)
-    return json_rows(query_all(sql + " ORDER BY b.created_at DESC LIMIT 200", params))
+        patient_ids = set()
+        for prescription in db.prescriptions.find({"doctor_id": doctor_id}, {"patient_id": 1}):
+            patient_ids.add(prescription.get("patient_id"))
+        for appointment in db.appointments.find({"doctor_id": doctor_id}, {"patient_id": 1}):
+            patient_ids.add(appointment.get("patient_id"))
+        for checkup in db.patient_checkups.find({"doctor_id": doctor_id}, {"patient_id": 1}):
+            patient_ids.add(checkup.get("patient_id"))
+        bill_filter["patient_id"] = {"$in": list(patient_ids)}
+
+    bills = list(db.bills.find(bill_filter))
+    bills.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
+    rows = []
+    for bill in bills[:200]:
+        patient = db.patients.find_one({"id": bill.get("patient_id")}) or {}
+        payments = list(db.payments.find({
+            "bill_id": bill.get("id"),
+            "status": "Success",
+        }))
+        paid_amount = sum(
+            (Decimal(str(payment.get("amount", "0"))) for payment in payments),
+            Decimal("0"),
+        )
+        payment_modes = list(dict.fromkeys(
+            payment.get("payment_method")
+            for payment in payments
+            if payment.get("payment_method")
+        ))
+        item_details = []
+        items = list(db.bill_items.find({"bill_id": bill.get("id")}).sort("id", 1))
+        for item in items:
+            detail = f"{item.get('description', '')} x{item.get('quantity', 0)}"
+            if item.get("item_type") == "Medicine" and item.get("dispensing_status"):
+                detail += f" [{item['dispensing_status']}]"
+            item_details.append(detail)
+        rows.append({
+            "id": bill.get("id"),
+            "bill_number": bill.get("bill_number"),
+            "patient_id": bill.get("patient_id"),
+            "patient_name": patient.get("full_name"),
+            "appointment_id": bill.get("appointment_id"),
+            "subtotal": bill.get("subtotal"),
+            "tax_amount": bill.get("tax_amount"),
+            "discount_amount": bill.get("discount_amount"),
+            "total_amount": bill.get("total_amount"),
+            "status": bill.get("status"),
+            "created_at": bill.get("created_at"),
+            "paid_amount": str(paid_amount),
+            "payment_modes": ", ".join(payment_modes),
+            "item_details": "; ".join(item_details),
+        })
+    return json_rows(rows)
 
 
 def list_bill_items(bill_id, role, user_id):
@@ -961,29 +1048,34 @@ def update_emergency_case(case_id, data, user_id, ip=None):
 
 
 def get_reports():
-    summary = query_one(
-        """SELECT
-             (SELECT COUNT(*) FROM appointments WHERE appointment_date = CURDATE()) AS appointments_today,
-             (SELECT COUNT(*) FROM patients WHERE is_active = 1) AS active_patients,
-             (SELECT COUNT(*) FROM doctors) AS doctors,
-             (SELECT COUNT(*) FROM emergency_cases WHERE status IN ('Open', 'Under Treatment')) AS active_emergencies,
-             (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE status = 'Success'
-                AND DATE(paid_at) = CURDATE()) AS revenue_today"""
-    )
-    appointments = query_all(
-        """SELECT DATE_FORMAT(appointment_date, '%Y-%m') AS month,
-                  COUNT(*) AS appointments,
-                  SUM(status = 'Completed') AS completed
-           FROM appointments
-           WHERE appointment_date >= DATE_SUB(CURDATE(), INTERVAL 5 MONTH)
-           GROUP BY DATE_FORMAT(appointment_date, '%Y-%m')
-           ORDER BY month"""
-    )
-    revenue = query_all(
-        """SELECT DATE_FORMAT(paid_at, '%Y-%m') AS month, SUM(amount) AS revenue
-           FROM payments WHERE status = 'Success'
-             AND paid_at >= DATE_SUB(CURDATE(), INTERVAL 5 MONTH)
-           GROUP BY DATE_FORMAT(paid_at, '%Y-%m') ORDER BY month"""
-    )
+    db = get_db()
+    today = date.today().isoformat()
+    cutoff = (date.today().replace(day=1) - timedelta(days=5)).isoformat()
+    summary = {
+        "appointments_today": db.appointments.count_documents({"appointment_date": today}),
+        "active_patients": db.patients.count_documents({"is_active": True}),
+        "doctors": db.doctors.count_documents({}),
+        "active_emergencies": db.emergency_cases.count_documents({"status": {"$in": ["Open", "Under Treatment"]}}),
+        "revenue_today": sum(
+            float(p.get("amount", 0) or 0)
+            for p in db.payments.find({"status": "Success"})
+            if str(p.get("paid_at", ""))[:10] == today
+        ),
+    }
+    appointment_totals = {}
+    for appointment in db.appointments.find({"appointment_date": {"$gte": cutoff}}):
+        month = str(appointment.get("appointment_date", ""))[:7]
+        if month:
+            totals = appointment_totals.setdefault(month, {"month": month, "appointments": 0, "completed": 0})
+            totals["appointments"] += 1
+            totals["completed"] += 1 if appointment.get("status") == "Completed" else 0
+    appointments = sorted(appointment_totals.values(), key=lambda r: r["month"])
+    revenue_totals = {}
+    for payment in db.payments.find({"status": "Success"}):
+        paid_at = str(payment.get("paid_at", ""))
+        if paid_at[:10] >= cutoff:
+            month = paid_at[:7]
+            revenue_totals[month] = revenue_totals.get(month, 0) + float(payment.get("amount", 0) or 0)
+    revenue = [{"month": month, "revenue": amount} for month, amount in sorted(revenue_totals.items())]
     return {"summary": json_rows([summary])[0], "appointments_by_month": json_rows(appointments),
             "revenue_by_month": json_rows(revenue)}

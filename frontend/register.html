@@ -3,28 +3,46 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Register | Healthcare Management System</title>
+  <meta name="theme-color" content="#f5faf8">
+  <title>Create a patient account | Healthcare Management System</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth-pages.css">
 </head>
-<body>
-  <div class="auth-wrapper">
-    <div class="auth-card">
-      <div class="brand">
-        <img class="brand-icon" src="assets/hms-logo.svg" alt="HMS logo">
-        <h1>Patient Registration</h1>
-        <p>Create your patient account</p>
+<body class="auth-page" data-auth-role="patient">
+  <main class="auth-shell">
+    <aside class="auth-visual">
+      <img class="auth-photo" src="assets/care-team.jpg" alt="A medical team caring for a patient">
+      <a class="auth-brand" href="index.html">
+        <img src="assets/hms-logo.svg" alt="">
+        <span>HMS<span class="brand-period">.</span></span>
+      </a>
+      <div class="visual-copy">
+        <p class="visual-eyebrow">A better way to stay connected</p>
+        <h2>Make room for what matters: your health.</h2>
+        <p>Create your patient account to keep your care details close at hand.</p>
       </div>
+      <span class="visual-caption">Your care team is here for you</span>
+    </aside>
 
-      <div id="alert" class="alert" role="alert"></div>
+    <section class="auth-content" aria-labelledby="authTitle">
+      <div class="auth-card auth-card-wide">
+        <a class="mobile-brand" href="index.html">
+          <img src="assets/hms-logo.svg" alt="">
+          <span>HMS<span class="brand-period">.</span></span>
+        </a>
+        <p class="form-eyebrow">Get started with HMS</p>
+        <h1 id="authTitle">Create your patient account</h1>
+        <p class="form-intro">A few details help us set up your account.</p>
 
-      <form id="registerForm" novalidate>
-        <div class="form-group">
-          <label for="full_name">Full name</label>
-          <input type="text" id="full_name" name="full_name" maxlength="100" required>
-          <div class="field-error" id="full_nameError"></div>
-        </div>
+        <div id="alert" class="alert" role="alert"></div>
 
-        <div class="form-row">
+        <form id="registerForm" class="register-form" novalidate>
+          <div class="form-group form-wide">
+            <label for="full_name">Full name</label>
+            <input type="text" id="full_name" name="full_name" maxlength="100" autocomplete="name" placeholder="Your full name" required>
+            <div class="field-error" id="full_nameError"></div>
+          </div>
+
           <div class="form-group">
             <label for="gender">Gender</label>
             <select id="gender" name="gender" required>
@@ -35,45 +53,46 @@
             </select>
             <div class="field-error" id="genderError"></div>
           </div>
+
           <div class="form-group">
             <label for="date_of_birth">Date of birth</label>
-            <input type="date" id="date_of_birth" name="date_of_birth" required>
+            <input type="date" id="date_of_birth" name="date_of_birth" autocomplete="bday" required>
             <div class="field-error" id="date_of_birthError"></div>
           </div>
+
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" autocomplete="email" maxlength="120" placeholder="you@example.com" required>
+            <div class="field-error" id="emailError"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Phone</label>
+            <input type="tel" id="phone" name="phone" autocomplete="tel" placeholder="Your phone number" required>
+            <div class="field-error" id="phoneError"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" autocomplete="new-password" placeholder="At least 8 characters" required>
+            <div class="field-error" id="passwordError"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="confirm_password">Confirm password</label>
+            <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" placeholder="Enter your password again" required>
+            <div class="field-error" id="confirm_passwordError"></div>
+          </div>
+
+          <button type="submit" class="btn form-wide" id="registerBtn">Create account</button>
+        </form>
+
+        <div class="auth-links">
+          <p class="account-prompt">Already registered? <a href="login.html">Log in</a></p>
         </div>
-
-        <div class="form-group">
-          <label for="email">Email</label>
-          <input type="email" id="email" name="email" autocomplete="email" maxlength="120" required>
-          <div class="field-error" id="emailError"></div>
-        </div>
-
-        <div class="form-group">
-          <label for="phone">Phone</label>
-          <input type="tel" id="phone" name="phone" autocomplete="tel" required>
-          <div class="field-error" id="phoneError"></div>
-        </div>
-
-        <div class="form-group">
-          <label for="password">Password</label>
-          <input type="password" id="password" name="password" autocomplete="new-password" required>
-          <div class="field-error" id="passwordError"></div>
-        </div>
-
-        <div class="form-group">
-          <label for="confirm_password">Confirm password</label>
-          <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required>
-          <div class="field-error" id="confirm_passwordError"></div>
-        </div>
-
-        <button type="submit" class="btn" id="registerBtn">Create account</button>
-      </form>
-
-      <div class="auth-links">
-        Already registered? <a href="login.html">Log in</a>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
 
   <script src="js/api.js"></script>
   <script src="js/register.js"></script>

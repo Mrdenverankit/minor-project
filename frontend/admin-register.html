@@ -3,61 +3,66 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5faf8">
   <title>Administrator Registration | Healthcare Management System</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth-pages.css">
 </head>
-<body>
-  <div class="auth-wrapper">
-    <div class="auth-card">
-      <div class="brand">
-        <img class="brand-icon" src="assets/hms-logo.svg" alt="HMS logo">
-        <h1>Administrator Registration</h1>
-        <p>Create an administrator account</p>
+<body class="auth-page" data-auth-role="admin">
+  <main class="auth-shell">
+    <aside class="auth-visual">
+      <img class="auth-photo" src="assets/hospital-interior.jpg" alt="A modern hospital building">
+      <a class="auth-brand" href="index.html"><img src="assets/hms-logo.svg" alt=""><span>HMS<span class="brand-period">.</span></span></a>
+      <div class="visual-copy">
+        <p class="visual-eyebrow">Healthcare management</p>
+        <h2>Support the people behind great care.</h2>
+        <p>Set up administrator access for your healthcare team.</p>
       </div>
+      <span class="visual-caption">Administrator portal</span>
+    </aside>
 
-      <div id="alert" class="alert" role="alert"></div>
-
-      <form id="adminRegisterForm" novalidate>
-        <div class="form-group">
-          <label for="full_name">Full name</label>
-          <input type="text" id="full_name" maxlength="100" autocomplete="name" required>
-          <div class="field-error" id="full_nameError"></div>
+    <section class="auth-content" aria-labelledby="authTitle">
+      <div class="auth-card auth-card-wide">
+        <a class="mobile-brand" href="index.html"><img src="assets/hms-logo.svg" alt=""><span>HMS<span class="brand-period">.</span></span></a>
+        <p class="form-eyebrow">Administrator portal</p>
+        <h1 id="authTitle">Administrator registration</h1>
+        <p class="form-intro">Create an administrator account.</p>
+        <div id="alert" class="alert" role="alert"></div>
+        <form id="adminRegisterForm" class="register-form" novalidate>
+          <div class="form-group form-wide">
+            <label for="full_name">Full name</label>
+            <input type="text" id="full_name" name="full_name" maxlength="100" autocomplete="name" required>
+            <div class="field-error" id="full_nameError"></div>
+          </div>
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" maxlength="120" autocomplete="email" required>
+            <div class="field-error" id="emailError"></div>
+          </div>
+          <div class="form-group">
+            <label for="phone">Phone (optional)</label>
+            <input type="tel" id="phone" name="phone" autocomplete="tel">
+            <div class="field-error" id="phoneError"></div>
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" autocomplete="new-password" required>
+            <div class="field-error" id="passwordError"></div>
+          </div>
+          <div class="form-group">
+            <label for="confirm_password">Confirm password</label>
+            <input type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" required>
+            <div class="field-error" id="confirm_passwordError"></div>
+          </div>
+          <button type="submit" class="btn form-wide" id="registerBtn">Create administrator account</button>
+        </form>
+        <div class="auth-links">
+          <p class="account-prompt"><a href="admin-dashboard.html">Back to admin dashboard</a></p>
+          <p class="account-prompt"><a href="#" id="logoutLink">Log out</a></p>
         </div>
-
-        <div class="form-group">
-          <label for="email">Email</label>
-          <input type="email" id="email" maxlength="120" autocomplete="email" required>
-          <div class="field-error" id="emailError"></div>
-        </div>
-
-        <div class="form-group">
-          <label for="phone">Phone (optional)</label>
-          <input type="tel" id="phone" autocomplete="tel">
-          <div class="field-error" id="phoneError"></div>
-        </div>
-
-        <div class="form-group">
-          <label for="password">Password</label>
-          <input type="password" id="password" autocomplete="new-password" required>
-          <div class="field-error" id="passwordError"></div>
-        </div>
-
-        <div class="form-group">
-          <label for="confirm_password">Confirm password</label>
-          <input type="password" id="confirm_password" autocomplete="new-password" required>
-          <div class="field-error" id="confirm_passwordError"></div>
-        </div>
-
-        <button type="submit" class="btn" id="registerBtn">Create administrator account</button>
-      </form>
-
-      <div class="auth-links">
-        <a href="admin-dashboard.html">Back to admin dashboard</a><br><br>
-        <a href="#" id="logoutLink">Log out</a>
       </div>
-    </div>
-  </div>
-
+    </section>
+  </main>
   <script src="js/api.js"></script>
   <script src="js/admin-register.js"></script>
 </body>

@@ -1,3 +1,67 @@
+def test_doctor_patient_search_suggests_only_assigned_matching_patients(monkeypatch):
+    import re
+
+    from services import patient_service
+
+    def matches(document, query):
+        if "$and" in query:
+            return all(matches(document, item) for item in query["$and"])
+        if "$or" in query:
+            return any(matches(document, item) for item in query["$or"])
+        for key, expected in query.items():
+            value = document.get(key)
+            if isinstance(expected, dict) and "$in" in expected:
+                if value not in expected["$in"]:
+                    return False
+            elif isinstance(expected, dict) and "$regex" in expected:
+                if not re.search(expected["$regex"], str(value or ""), re.I):
+                    return False
+            elif value != expected:
+                return False
+        return True
+
+    class Cursor(list):
+        def sort(self, key, direction):
+            super().sort(key=lambda row: row.get(key), reverse=direction < 0)
+            return self
+
+        def skip(self, count):
+            del self[:count]
+            return self
+
+        def limit(self, count):
+            del self[count:]
+            return self
+
+    class Collection:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def find(self, query=None, projection=None):
+            return Cursor([row.copy() for row in self.rows if matches(row, query or {})])
+
+    class Database:
+        appointments = Collection([
+            {"doctor_id": 8, "patient_id": 2},
+            {"doctor_id": 9, "patient_id": 3},
+        ])
+        patient_checkups = Collection([{"doctor_id": 8, "patient_id": 4}])
+        prescriptions = Collection([{"doctor_id": 9, "patient_id": 5}])
+        patients = Collection([
+            {"id": 2, "is_active": 1, "full_name": "Asha Patient", "patient_code": "PAT-2"},
+            {"id": 3, "is_active": 1, "full_name": "Asha Other", "patient_code": "PAT-3"},
+            {"id": 4, "is_active": 1, "full_name": "Ravi Patient", "patient_code": "PAT-4"},
+        ])
+
+    monkeypatch.setattr(patient_service, "query_one", lambda sql, params=(): {"id": 8})
+    monkeypatch.setattr(patient_service, "get_db", lambda: Database())
+
+    results = patient_service.list_patients_for_doctor(12, "Asha")
+
+    assert [row["id"] for row in results] == [2]
+    assert results[0]["full_name"] == "Asha Patient"
+
+
 def test_patient_list_requires_clinical_role(client):
     with client.session_transaction() as session:
         session["user_id"] = 3

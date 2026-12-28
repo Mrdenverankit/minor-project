@@ -1,6 +1,6 @@
 # Healthcare Management System
 
-A Flask + MySQL hospital-management demo with a static HTML/CSS/JavaScript frontend.
+A Flask + MongoDB hospital-management demo with a static HTML/CSS/JavaScript frontend.
 The app includes patient and doctor management, role-based dashboards, appointments,
 medical records, prescriptions, lab requests, pharmacy inventory, billing, emergency
 cases and operational reports.
@@ -16,7 +16,7 @@ notes and medicine orders.
 ## Requirements
 
 - Python 3.10 or later
-- MySQL 8.x
+- MongoDB 6.x or MongoDB Atlas
 - A browser; the frontend can be served with Python's built-in HTTP server
 
 ## First-time setup (Windows PowerShell)
@@ -28,15 +28,9 @@ python -m pip install -r backend\requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edit `.env` and set a unique `SECRET_KEY` and the credentials for your local MySQL
-account. Keep `.env` private; it is ignored by Git.
-
-Create the `healthcare_db` schema by running `database\healthcare_db.sql` in MySQL
-Workbench or with the MySQL command-line client. **The SQL script drops and
-recreates `healthcare_db`; back up any existing database before running it.**
-For an existing installation, apply the additive
-`database\migrations\001_patient_checkups.sql` migration instead of recreating the
-database.
+Edit `.env` and set a unique `SECRET_KEY` plus `MONGODB_URI` for local MongoDB or
+MongoDB Atlas. Use `DB_NAME=healthcare_db`. Keep `.env` private; it is ignored by Git.
+MongoDB collections are created automatically when the application first writes data.
 Then seed the fictional demo accounts, departments, lab tests and medicine stock:
 
 ```powershell
@@ -72,18 +66,39 @@ python app.py
 
 ## Render deployment
 
-The repository includes `render.yaml` for a Render Web Service:
+The repository includes `render.yaml` for a Render Blueprint. The Blueprint builds
+from the repository root so the Flask service can serve both the frontend and API.
 
-1. Create a reachable MySQL 8 database and import `database/healthcare_db.sql`.
-2. In Render, choose **New > Blueprint** and connect this GitHub repository.
-3. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `FRONTEND_ORIGIN`.
-4. Deploy the blueprint. Render starts the service with Gunicorn.
+1. Push the project to GitHub.
+2. Create a MongoDB Atlas database and a database user with access only to that database.
+   Configure Atlas network access so Render can connect.
+3. In Render, choose **New > Blueprint**, connect the GitHub repository, and apply
+   the Blueprint from `render.yaml`.
+4. In the new service's **Environment** settings, set `MONGODB_URI` to the Atlas
+   connection string. Keep the generated `SECRET_KEY`; do not commit credentials.
+5. Wait for the deploy to finish, then open the service URL. The frontend and API
+   use the same origin, so `FRONTEND_ORIGIN` is not needed for this deployment.
+6. Confirm `https://<your-service>.onrender.com/api/health` returns
+   `{"status":"ok","database":"connected"}`.
 
-The health endpoint is `/api/health`; it should return `200` only when MySQL is reachable.
+The Blueprint binds Gunicorn to Render's `$PORT`, uses `/api/health` as its
+database-aware health check, and enables secure session cookies for HTTPS.
+If the frontend is later hosted on a different origin, set `FRONTEND_ORIGIN` on
+the Render service to that exact origin.
+
+To load the fictional demo data, set `MONGODB_URI` in a trusted local environment,
+then run the seed script from the backend directory:
+
+```powershell
+Set-Location backend
+python -m utils.seed
+```
+
+Never expose the database password or use real patient information in this learning demo.
 
 Open `http://127.0.0.1:5000/`. This single Flask server serves the frontend and API.
 The backend health endpoint is
-`http://127.0.0.1:5000/api/health`; it reports whether MySQL is reachable.
+`http://127.0.0.1:5000/api/health`; it reports whether MongoDB is reachable.
 
 Role-specific demo portals:
 
@@ -104,5 +119,19 @@ From the project root:
 python -m pytest -q
 ```
 
-Route tests mock the database-facing services and do not need a configured MySQL
+Route tests mock the database-facing services and do not need a configured MongoDB
 instance.
+
+## Migrate existing MySQL data to MongoDB
+
+The one-time migration utility copies every source table and row, including users,
+doctor/receptionist/admin profiles, patients, appointments and billing records:
+
+```powershell
+Set-Location backend
+$env:MYSQL_PASSWORD="your-mysql-root-password"
+python -m utils.migrate_mysql_to_mongo
+```
+
+Optional source settings are `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, and
+`MYSQL_DATABASE`. The default database name is `healthcare_db`.

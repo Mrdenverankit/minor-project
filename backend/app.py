@@ -26,7 +26,7 @@ def create_app():
     app.config.update(
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=False,  # set True when deployed over HTTPS
+        SESSION_COOKIE_SECURE=Config.SESSION_COOKIE_SECURE,
         PERMANENT_SESSION_LIFETIME=Config.SESSION_LIFETIME,
         MAX_CONTENT_LENGTH=Config.MAX_CONTENT_LENGTH,
     )

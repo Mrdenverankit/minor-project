@@ -315,25 +315,52 @@ def test_doctor_prescription_links_to_matching_medical_record(monkeypatch):
     assert prescription_insert[1][3] == 21
 
 
-def test_doctor_checkup_queue_includes_linked_prescription_names(monkeypatch):
+def test_doctor_checkup_queue_includes_patient_and_linked_prescription_names(monkeypatch):
     from services import operations_service
 
-    captured = {}
-    monkeypatch.setattr(
-        operations_service,
-        "query_one",
-        lambda sql, params=(): {"id": 8},
-    )
-    monkeypatch.setattr(
-        operations_service,
-        "query_all",
-        lambda sql, params=(): captured.update(sql=sql, params=params) or [],
-    )
+    class Collection:
+        def __init__(self, rows):
+            self.rows = rows
 
-    assert operations_service.list_patient_checkups("doctor", 9) == []
-    assert "AS prescribed_medicines" in captured["sql"]
-    assert "rx.medical_record_id = mr.id" in captured["sql"]
-    assert captured["params"] == (8,)
+        def find(self, query=None):
+            query = query or {}
+            return [
+                row for row in self.rows
+                if all(row.get(key) == value for key, value in query.items())
+            ]
+
+        def find_one(self, query):
+            return next(iter(self.find(query)), None)
+
+    class Database:
+        doctors = Collection([{"id": 8, "user_id": 9}])
+        patient_checkups = Collection([{
+            "id": 17, "patient_id": 3, "doctor_id": 8,
+            "complaint": "Fever", "status": "Waiting", "created_at": "2026-12-27",
+        }])
+        patients = Collection([{"id": 3, "patient_code": "PAT-000003", "full_name": "Test Patient"}])
+        users = Collection([{"id": 9, "full_name": "Test Doctor"}])
+        medical_records = Collection([{
+            "id": 21, "checkup_id": 17, "diagnosis": "Flu",
+            "treatment": "Rest", "notes": "Follow up",
+        }])
+        prescriptions = Collection([{"id": 31, "medical_record_id": 21}])
+        prescription_medicines = Collection([{
+            "prescription_id": 31, "medicine_id": 5, "dosage": "1 tablet",
+            "frequency": "Daily", "duration_days": 5,
+        }])
+        medicines = Collection([{"id": 5, "name": "Medicine A"}])
+
+    monkeypatch.setattr(operations_service, "get_db", lambda: Database())
+    monkeypatch.setattr(operations_service, "query_one", lambda sql, params=(): {"id": 8})
+    row = operations_service.list_patient_checkups("doctor", 9)[0]
+
+    assert row["patient_name"] == "Test Patient"
+    assert row["doctor_name"] == "Test Doctor"
+    assert row["complaint"] == "Fever"
+    assert row["medical_record_id"] == 21
+    assert row["diagnosis"] == "Flu"
+    assert row["prescribed_medicines"] == "Medicine A (1 tablet, Daily, 5 days)"
 
 
 @pytest.mark.parametrize(

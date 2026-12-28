@@ -75,6 +75,136 @@ function inputOptions(rows, key, label) {
   return rows.map((row) => ({ value: row[key], label: row[label] }));
 }
 
+function patientPicker(label, required = true) {
+  return `<div class="patient-picker">
+    <label for="patientSearch">${esc(label)}${required ? " *" : ""}</label>
+    <input id="patientSearch" type="search" list="patientSuggestions" autocomplete="off"
+      placeholder="Choose patient by name, patient code, and phone" ${required ? 'data-patient-required="true" required' : ""}>
+    <datalist id="patientSuggestions"></datalist>
+    <input id="patient_id" name="patient_id" type="hidden">
+    <small class="inline-note">Choose the matching patient code and phone to avoid selecting another patient with the same name.</small>
+  </div>`;
+}
+
+function patientSuggestionLabel(patient) {
+  return [patient.full_name, patient.patient_code, patient.phone || "No phone on file"]
+    .filter(Boolean)
+    .join(" — ");
+}
+
+function renderPatientSuggestions(rows) {
+  const suggestions = document.getElementById("patientSuggestions");
+  if (!suggestions) return;
+  suggestions.replaceChildren();
+  for (const patient of rows) {
+    const option = document.createElement("option");
+    option.value = patientSuggestionLabel(patient);
+    suggestions.appendChild(option);
+  }
+}
+
+function selectPatientSuggestion(patient) {
+  const patientId = document.getElementById("patient_id");
+  if (!patientId) return;
+  patientId.value = patient ? String(patient.id) : "";
+  patientId.dispatchEvent(new Event("change", { bubbles: true }));
+  if (patient && moduleName === "emergency") {
+    document.getElementById("patient_name").value = patient.full_name || "";
+    document.getElementById("contact_phone").value = patient.phone || "";
+    if (patient.gender) document.getElementById("gender").value = patient.gender;
+    if (patient.date_of_birth) {
+      const birthDate = new Date(`${patient.date_of_birth}T00:00:00`);
+      if (!Number.isNaN(birthDate.getTime())) {
+        const now = new Date();
+        let age = now.getFullYear() - birthDate.getFullYear();
+        if (now < new Date(now.getFullYear(), birthDate.getMonth(), birthDate.getDate())) age -= 1;
+        document.getElementById("age").value = String(age);
+      }
+    }
+  }
+}
+
+function setupPatientPicker() {
+  const search = document.getElementById("patientSearch");
+  if (!search) return;
+  renderPatientSuggestions(patientCatalog);
+  search.addEventListener("input", () => {
+    const sequence = ++patientSearchSequence;
+    clearTimeout(patientSearchTimer);
+    const matched = patientCatalog.find(
+      (patient) => patientSuggestionLabel(patient) === search.value
+    );
+    selectPatientSuggestion(matched);
+    if (matched) return;
+
+    const term = search.value.trim();
+    if (term.length < 2) return;
+    patientSearchTimer = setTimeout(async () => {
+      const result = await apiRequest(`/api/patients?q=${encodeURIComponent(term)}`);
+      if (sequence !== patientSearchSequence) return;
+      if (!result.success) {
+        showAlert(alertBox, result.error || "Could not search patients.", "error");
+        return;
+      }
+      patientCatalog = result.data;
+      renderPatientSuggestions(patientCatalog);
+      const selected = patientCatalog.find(
+        (patient) => patientSuggestionLabel(patient) === search.value
+      );
+      if (selected) selectPatientSuggestion(selected);
+    }, 250);
+  });
+}
+
+function updateMedicineSelection(input) {
+  const medicine = medicineCatalog.find(
+    (item) => item.name.toLowerCase() === input.value.trim().toLowerCase()
+  );
+  const row = input.closest(".medicine-row");
+  if (!row) {
+    if (medicine && moduleName === "pharmacy") {
+      document.getElementById("category").value = medicine.category || "";
+      document.getElementById("unit_price").value = medicine.unit_price ?? "";
+    }
+    return;
+  }
+
+  const medicineId = row.querySelector('[name="medicine_id"]');
+  medicineId.value = medicine ? String(medicine.id) : "";
+
+  if (row.classList.contains("bill-item-row")) {
+    const itemType = row.querySelector('[name="item_type"]');
+    const description = row.querySelector('[name="description"]');
+    const unitPrice = row.querySelector('[name="unit_price"]');
+    input.required = itemType.value === "Medicine";
+    if (medicine) {
+      itemType.value = "Medicine";
+      input.required = true;
+      description.value = medicine.name;
+      unitPrice.value = medicine.unit_price ?? "";
+    } else if (itemType.value === "Medicine") {
+      description.value = "";
+      unitPrice.value = "";
+    }
+    return;
+  }
+
+  row.querySelectorAll('[name="dosage"], [name="frequency"], [name="duration_days"], [name="quantity"]')
+    .forEach((detail) => { detail.required = Boolean(medicine); });
+}
+
+function setupMedicineSuggestions() {
+  const fields = document.getElementById("formFields");
+  const handleMedicineInput = (event) => {
+    if (event.target.name === "medicine_name" ||
+        (moduleName === "pharmacy" && event.target.id === "name")) {
+      updateMedicineSelection(event.target);
+    }
+  };
+  fields.oninput = handleMedicineInput;
+  fields.onchange = handleMedicineInput;
+}
+
 function checkupOptions(rows) {
   return rows.map((row) => ({
     value: row.id,
@@ -82,13 +212,20 @@ function checkupOptions(rows) {
   }));
 }
 
-function medicineEditor(medicineOptions, required = true) {
-  const options = medicineOptions.map((item) => `<option value="${esc(item.value)}">${esc(item.label)}</option>`).join("");
+function medicineSuggestionsList() {
+  return `<datalist id="medicineSuggestions">${medicineCatalog
+    .map((medicine) => `<option value="${esc(medicine.name)}"></option>`)
+    .join("")}</datalist>`;
+}
+
+function medicineEditor(required = true) {
   const requiredAttribute = required ? " required" : "";
   return `<div class="full medicine-editor"><label>Medicines${required ? " *" : " (optional)"}</label>
+    ${medicineSuggestionsList()}
     <div id="medicineRows" class="medicine-rows">
       <div class="medicine-row">
-        <select name="medicine_id" aria-label="Medicine"${requiredAttribute}><option value="">Select medicine</option>${options}</select>
+        <input name="medicine_name" type="search" list="medicineSuggestions" autocomplete="off" placeholder="Medicine name"${requiredAttribute}>
+        <input name="medicine_id" type="hidden">
         <input name="dosage" type="text" placeholder="Dosage (e.g. 500 mg)" aria-label="Dosage"${requiredAttribute}>
         <input name="frequency" type="text" placeholder="Frequency (e.g. Twice daily)" aria-label="Frequency"${requiredAttribute}>
         <input name="duration_days" type="number" min="1" max="3650" placeholder="Days" aria-label="Duration in days"${requiredAttribute}>
@@ -100,13 +237,14 @@ function medicineEditor(medicineOptions, required = true) {
   </div>`;
 }
 
-function billItemEditor(medicineOptions) {
-  const medicineSelect = (medicineOptions || []).map((item) => `<option value="${esc(item.value)}" data-label="${esc(item.label)}">${esc(item.label)}</option>`).join("");
+function billItemEditor() {
   return `<div class="full medicine-editor"><label>Bill items *</label>
+    ${medicineSuggestionsList()}
     <div id="billItemRows" class="medicine-rows">
       <div class="medicine-row bill-item-row">
         <select name="item_type" required aria-label="Charge type"><option value="">Type</option><option>Consultation</option><option>Laboratory</option><option>Medicine</option><option>Other</option></select>
-        <select name="medicine_id" aria-label="Medicine name"><option value="">Select medicine</option>${medicineSelect}</select>
+        <input name="medicine_name" type="search" list="medicineSuggestions" autocomplete="off" placeholder="Medicine name" aria-label="Medicine name">
+        <input name="medicine_id" type="hidden">
         <input name="description" type="text" required placeholder="Description" aria-label="Description">
         <input name="quantity" type="number" required min="1" placeholder="Quantity" aria-label="Quantity">
         <input name="unit_price" type="number" required min="0" step="0.01" placeholder="Unit price (₹)" aria-label="Unit price">
@@ -130,6 +268,9 @@ let currentRole;
 let currentRows = [];
 let checkupsForDoctor = [];
 let medicineCatalog = [];
+let patientCatalog = [];
+let patientSearchTimer;
+let patientSearchSequence = 0;
 let appointmentsForReception = [];
 const alertBox = document.getElementById("alert");
 const form = document.getElementById("moduleForm");
@@ -156,18 +297,24 @@ async function loadOptions(endpoint, key, label) {
 }
 
 async function makeFields() {
-  const patientOptions = currentRole === "patient" ? null : await loadOptions("/api/patients", "id", "full_name");
+  patientCatalog = [];
+  if (currentRole !== "patient") {
+    const patientResult = await apiRequest("/api/patients");
+    if (!patientResult.success) throw new Error(patientResult.error || "Could not load patients.");
+    patientCatalog = patientResult.data;
+  }
   const doctorOptions = await loadOptions("/api/doctors", "id", "full_name");
-  const medicineOptions = ["prescriptions", "billing"].includes(moduleName) || (moduleName === "checkups" && currentRole === "doctor")
-    ? await loadOptions("/api/pharmacy", "id", "name")
-    : null;
-  if (medicineOptions) {
+  const needsMedicineCatalog = ["prescriptions", "billing", "pharmacy"].includes(moduleName) ||
+    (moduleName === "checkups" && currentRole === "doctor");
+  medicineCatalog = [];
+  if (needsMedicineCatalog) {
     const pharmacyResult = await apiRequest("/api/pharmacy");
-    if (pharmacyResult.success) medicineCatalog = pharmacyResult.data;
+    if (!pharmacyResult.success) throw new Error(pharmacyResult.error || "Could not load medicines.");
+    medicineCatalog = pharmacyResult.data;
   }
   const testOptions = moduleName === "laboratory" ? await loadOptions("/api/laboratory/tests", "id", "test_name") : null;
-  const patientField = patientOptions ? field("patient_id", "Patient", "select", true, patientOptions) : "";
-  const optionalPatientField = patientOptions ? field("patient_id", "Patient (optional)", "select", false, patientOptions) : "";
+  const patientField = currentRole === "patient" ? "" : patientPicker("Patient");
+  const optionalPatientField = currentRole === "patient" ? "" : patientPicker("Patient (optional)", false);
   let checkupField = "";
   let checkupAppointmentField = "";
   if (moduleName === "checkups" && currentRole === "receptionist") {
@@ -199,13 +346,13 @@ async function makeFields() {
     appointments: () => `${patientField}${field("doctor_id", "Doctor", "select", true, doctorOptions)}${field("appointment_date", "Date", "date", true, null, false, 'min=""')}${field("appointment_time", "Available time", "select", true, [{ value: "", label: "Select doctor and date" }])}${field("reason", "Reason")}`,
     "medical-records": () => `${patientField}${field("appointment_id", "Appointment ID")}${field("visit_date", "Visit date", "date", true)}${field("diagnosis", "Diagnosis", "text", true)}${field("treatment", "Treatment", "textarea", false, null, true)}${field("notes", "Notes", "textarea", false, null, true)}`,
     checkups: () => currentRole === "doctor"
-      ? `${checkupField}${field("diagnosis", "Diagnosis", "text", true)}${field("treatment", "Treatment / advice", "textarea", false, null, true)}${field("notes", "Clinical notes", "textarea", false, null, true)}${medicineEditor(medicineOptions, false)}${field("instructions", "Prescription instructions", "textarea", false, null, true)}`
+      ? `${checkupField}${field("diagnosis", "Diagnosis", "text", true)}${field("treatment", "Treatment / advice", "textarea", false, null, true)}${field("notes", "Clinical notes", "textarea", false, null, true)}${medicineEditor(false)}${field("instructions", "Prescription instructions", "textarea", false, null, true)}`
       : `${optionalPatientField}${field("manual_patient_name", "Or enter patient name manually", "text")}${field("manual_patient_phone", "Manual patient phone", "tel")}${field("doctor_id", "Refer to doctor", "select", true, doctorOptions)}${checkupAppointmentField}${field("temperature_c", "Temperature (°C)", "number")}${field("systolic_bp", "Blood pressure - systolic", "number")}${field("diastolic_bp", "Blood pressure - diastolic", "number")}${field("pulse_bpm", "Pulse (bpm)", "number")}${field("weight_kg", "Weight (kg)", "number")}${field("complaint", "Reason for visit", "textarea", true, null, true)}${field("reception_notes", "Reception notes", "textarea", false, null, true)}`,
     laboratory: () => `${patientField}${field("lab_test_id", "Laboratory test", "select", true, testOptions)}`,
-    pharmacy: () => `${field("name", "Medicine name", "text", true)}${field("category", "Category", "text", true)}${field("unit_price", "Unit price (₹)", "number", true)}${field("quantity", "Stock quantity", "number", true)}${field("batch_number", "Batch number", "text", true)}${field("expiry_date", "Expiry date", "date", true)}`,
-    prescriptions: () => `${patientField}${medicineEditor(medicineOptions)}${field("issued_date", "Issue date", "date", true, null, false, `min="${localDateString()}"`)}${field("instructions", "Instructions", "textarea", false, null, true)}`,
-    billing: () => `${field("patient_id", "Patient", "select", true, patientOptions)}${field("appointment_id", "Appointment ID")}${billItemEditor(medicineOptions)}${field("tax_amount", "Tax (₹)", "number")}${field("discount_amount", "Discount (₹)", "number")}`,
-    emergency: () => `${field("patient_name", "Patient name", "text", true)}${field("patient_id", "Registered patient ID")}${field("age", "Age", "number")}${field("gender", "Gender", "select", false, ["Male", "Female", "Other"].map((x) => ({ value: x, label: x })))}${field("contact_phone", "Contact phone", "tel", true)}${field("priority", "Priority", "select", true, ["Critical", "High", "Medium", "Low"].map((x) => ({ value: x, label: x })))}${field("assigned_doctor_id", "Assigned doctor", "select", false, [{ value: "", label: "Unassigned" }, ...doctorOptions])}${field("complaint", "Complaint", "text", true, null, true)}`,
+    pharmacy: () => `${medicineSuggestionsList()}${field("name", "Medicine name", "text", true, null, false, 'list="medicineSuggestions" autocomplete="off"')}${field("category", "Category", "text", true)}${field("unit_price", "Unit price (₹)", "number", true)}${field("quantity", "Stock quantity", "number", true)}${field("batch_number", "Batch number", "text", true)}${field("expiry_date", "Expiry date", "date", true)}`,
+    prescriptions: () => `${patientField}${medicineEditor(true)}${field("issued_date", "Issue date", "date", true, null, false, `min="${localDateString()}"`)}${field("instructions", "Instructions", "textarea", false, null, true)}`,
+    billing: () => `${patientPicker("Patient")}${field("appointment_id", "Appointment ID")}${billItemEditor()}${field("tax_amount", "Tax (₹)", "number")}${field("discount_amount", "Discount (₹)", "number")}`,
+    emergency: () => `${field("patient_name", "Patient name", "text", true)}${optionalPatientField}${field("age", "Age", "number")}${field("gender", "Gender", "select", false, ["Male", "Female", "Other"].map((x) => ({ value: x, label: x })))}${field("contact_phone", "Contact phone", "tel", true)}${field("priority", "Priority", "select", true, ["Critical", "High", "Medium", "Low"].map((x) => ({ value: x, label: x })))}${field("assigned_doctor_id", "Assigned doctor", "select", false, [{ value: "", label: "Unassigned" }, ...doctorOptions])}${field("complaint", "Complaint", "text", true, null, true)}`,
   };
   return definitions[moduleName] ? definitions[moduleName]() : "";
 }
@@ -225,8 +372,11 @@ function actionCell(row) {
     const statuses = ["Waiting", "In Consultation", "Completed"];
     return `<div class="table-actions"><select aria-label="Checkup status" data-checkup-status="${row.id}">${statuses.map((status) => `<option${status === row.status ? " selected" : ""}>${esc(status)}</option>`).join("")}</select><button class="btn-action" data-checkup-save="${row.id}">Save status</button><button class="btn-action" data-checkup-edit="${row.id}">Edit advice</button></div>`;
   }
-  if (moduleName === "billing" && currentRole === "receptionist") {
-    return `<div class="table-actions"><button class="btn-action" data-bill-items="${row.id}">Items / dispense</button><button class="btn-action" data-bill-payments="${row.id}">Payments / mode</button></div>`;
+  if (moduleName === "billing" && ["admin", "receptionist", "doctor", "patient"].includes(currentRole)) {
+    const paymentAction = currentRole === "receptionist"
+      ? `<button class="btn-action" data-bill-payments="${row.id}">Payments / mode</button>`
+      : "";
+    return `<div class="table-actions"><button class="btn-action" data-bill-items="${row.id}">Items / medicines</button>${paymentAction}</div>`;
   }
   if (moduleName === "emergency" && ["admin", "receptionist"].includes(currentRole)) {
     const statuses = ["Open", "Under Treatment", "Discharged", "Transferred"];
@@ -345,7 +495,19 @@ function setupForm() {
   if (!hasForm) return;
   return makeFields().then((html) => {
     document.getElementById("formFields").innerHTML = html;
+    setupPatientPicker();
+    setupMedicineSuggestions();
     configureAppointmentInputs();
+    if (moduleName === "emergency") {
+      document.getElementById("patient_name").addEventListener("input", () => {
+        const patientSearch = document.getElementById("patientSearch");
+        const patientId = document.getElementById("patient_id");
+        if (patientSearch.value !== document.getElementById("patient_name").value) {
+          patientSearch.value = "";
+          patientId.value = "";
+        }
+      });
+    }
     if (moduleName === "checkups" && currentRole === "receptionist") {
       const patientSelect = document.getElementById("patient_id");
       const manualName = document.getElementById("manual_patient_name");
@@ -382,6 +544,7 @@ function setupForm() {
         manualName.addEventListener("input", () => {
           if (manualName.value.trim()) {
             patientSelect.value = "";
+            document.getElementById("patientSearch").value = "";
           }
           updateAppointmentOptions();
         });
@@ -392,13 +555,6 @@ function setupForm() {
     const addMedicine = document.getElementById("addMedicineBtn");
     if (addMedicine) {
       const medicineRows = document.getElementById("medicineRows");
-      medicineRows.addEventListener("change", (event) => {
-        if (event.target.name !== "medicine_id") return;
-        const row = event.target.closest(".medicine-row");
-        const hasMedicine = Boolean(event.target.value);
-        row.querySelectorAll('[name="dosage"], [name="frequency"], [name="duration_days"], [name="quantity"]')
-          .forEach((input) => { input.required = hasMedicine; });
-      });
       addMedicine.addEventListener("click", () => {
         const firstRow = document.querySelector(".medicine-row");
         if (!firstRow) return;
@@ -422,23 +578,16 @@ function setupForm() {
         const row = event.target.closest(".bill-item-row");
         if (!row) return;
         const itemType = row.querySelector('[name="item_type"]');
-        const medicineSelect = row.querySelector('[name="medicine_id"]');
+        const medicineName = row.querySelector('[name="medicine_name"]');
+        const medicineId = row.querySelector('[name="medicine_id"]');
         if (event.target === itemType) {
           const isMedicine = itemType.value === "Medicine";
-          medicineSelect.required = isMedicine;
-          if (!isMedicine && medicineSelect.value) {
-            medicineSelect.value = "";
+          medicineName.required = isMedicine;
+          if (!isMedicine && (medicineName.value || medicineId.value)) {
+            medicineName.value = "";
+            medicineId.value = "";
             row.querySelector('[name="description"]').value = "";
             row.querySelector('[name="unit_price"]').value = "";
-          }
-        }
-        if (event.target === medicineSelect) {
-          const medicine = medicineCatalog.find((item) => String(item.id) === String(medicineSelect.value));
-          if (medicine) {
-            itemType.value = "Medicine";
-            medicineSelect.required = true;
-            row.querySelector('[name="description"]').value = medicine.name;
-            row.querySelector('[name="unit_price"]').value = medicine.unit_price;
           }
         }
       });
@@ -447,8 +596,8 @@ function setupForm() {
         if (!firstRow) return;
         const row = firstRow.cloneNode(true);
         row.querySelectorAll("input, select").forEach((input) => { input.value = ""; });
-        const medicineSelect = row.querySelector('[name="medicine_id"]');
-        if (medicineSelect) medicineSelect.required = false;
+        const medicineName = row.querySelector('[name="medicine_name"]');
+        if (medicineName) medicineName.required = false;
         document.getElementById("billItemRows").appendChild(row);
       });
       document.getElementById("billItemRows").addEventListener("click", (event) => {
@@ -483,6 +632,11 @@ if (form) form.addEventListener("submit", async (event) => {
   hideAlert(alertBox);
   const submit = document.getElementById("saveBtn");
   const values = Object.fromEntries(new FormData(form).entries());
+  const patientSearch = document.getElementById("patientSearch");
+  if (patientSearch?.dataset.patientRequired === "true" && !values.patient_id) {
+    showAlert(alertBox, "Choose a patient from the suggestions.", "error");
+    return;
+  }
   if (moduleName === "appointments") {
     const today = localDateString();
     if (values.appointment_date < today) {

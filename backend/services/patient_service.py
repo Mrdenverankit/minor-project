@@ -1,4 +1,7 @@
+import re
+
 from database import query_one, query_all, transaction, execute
+from database import get_db
 from utils.security import audit
 from utils import validators as v
 from utils.serializers import json_row, json_rows
@@ -25,74 +28,69 @@ def _clean_patient(data):
 
 
 def list_patients(q="", page=1):
-    like = f"%{q}%"
-    rows = query_all(
-        """
-        SELECT id, patient_code, full_name, gender, date_of_birth, phone, email, blood_group
-        FROM patients
-        WHERE is_active = 1
-          AND (full_name LIKE %s OR patient_code LIKE %s OR phone LIKE %s)
-        ORDER BY id DESC
-        LIMIT %s OFFSET %s
-        """,
-        (like, like, like, PAGE_SIZE, (page - 1) * PAGE_SIZE),
-    )
-    return json_rows(rows)
+    return _search_patients({"is_active": {"$in": [True, 1]}}, q, page)
 
 
 def list_patients_for_doctor(user_id, q="", page=1):
     doctor = query_one("SELECT id FROM doctors WHERE user_id = %s", (user_id,))
     if not doctor:
         raise ServiceError("No doctor profile is linked to this account.", status=404)
-    like = f"%{q}%"
-    rows = query_all(
-        """
-        SELECT DISTINCT p.id, p.patient_code, p.full_name, p.gender,
-               p.date_of_birth, p.phone, p.email, p.blood_group
-        FROM patients p
-        WHERE p.is_active = 1
-          AND (p.full_name LIKE %s OR p.patient_code LIKE %s OR p.phone LIKE %s)
-          AND (
-              EXISTS (
-                  SELECT 1 FROM appointments a
-                  WHERE a.patient_id = p.id AND a.doctor_id = %s
-              )
-              OR EXISTS (
-                  SELECT 1 FROM patient_checkups c
-                  WHERE c.patient_id = p.id AND c.doctor_id = %s
-              )
-              OR EXISTS (
-                  SELECT 1 FROM prescriptions r
-                  WHERE r.patient_id = p.id AND r.doctor_id = %s
-              )
-          )
-        ORDER BY p.id DESC
-        LIMIT %s OFFSET %s
-        """,
-        (like, like, like, doctor["id"], doctor["id"], doctor["id"],
-         PAGE_SIZE, (page - 1) * PAGE_SIZE),
+    db = get_db()
+    patient_ids = set()
+    for collection in (db.appointments, db.patient_checkups, db.prescriptions):
+        patient_ids.update(
+            row["patient_id"]
+            for row in collection.find({"doctor_id": doctor["id"]})
+            if row.get("patient_id") is not None
+        )
+    return _search_patients(
+        {"is_active": {"$in": [True, 1]}, "id": {"$in": list(patient_ids)}},
+        q,
+        page,
     )
-    return json_rows(rows)
 
 
 def list_patients_for_admin(q="", page=1, status="all"):
-    like = f"%{q}%"
-    status_filter = {
-        "all": "1 = 1",
-        "active": "is_active = 1",
-        "inactive": "is_active = 0",
+    active_filter = {
+        "all": {},
+        "active": {"is_active": {"$in": [True, 1]}},
+        "inactive": {"is_active": {"$in": [False, 0]}},
     }[status]
-    rows = query_all(
-        f"""
-        SELECT id, patient_code, full_name, gender, date_of_birth, phone, email,
-               blood_group, is_active
-        FROM patients
-        WHERE {status_filter}
-          AND (full_name LIKE %s OR patient_code LIKE %s OR phone LIKE %s)
-        ORDER BY id DESC
-        LIMIT %s OFFSET %s
-        """,
-        (like, like, like, PAGE_SIZE, (page - 1) * PAGE_SIZE),
+    return _search_patients(active_filter, q, page, include_status=True)
+
+
+def _search_patients(base_filter, q, page, include_status=False):
+    db = get_db()
+    filters = [base_filter] if base_filter else []
+    search = (q or "").strip()
+    if search:
+        escaped = re.escape(search)
+        filters.append({
+            "$or": [
+                {"full_name": {"$regex": escaped, "$options": "i"}},
+                {"patient_code": {"$regex": escaped, "$options": "i"}},
+                {"phone": {"$regex": escaped, "$options": "i"}},
+            ]
+        })
+    query = {"$and": filters} if len(filters) > 1 else (filters[0] if filters else {})
+    projection = {
+        "_id": 0,
+        "id": 1,
+        "patient_code": 1,
+        "full_name": 1,
+        "gender": 1,
+        "date_of_birth": 1,
+        "phone": 1,
+        "email": 1,
+        "blood_group": 1,
+    }
+    if include_status:
+        projection["is_active"] = 1
+    rows = list(
+        db.patients.find(query, projection)
+        .sort("id", -1)
+        .skip((max(page, 1) - 1) * PAGE_SIZE)
+        .limit(PAGE_SIZE)
     )
     return json_rows(rows)
 

@@ -10,7 +10,7 @@ def _convert(value):
         return value.strftime("%Y-%m-%d %H:%M:%S")
     if isinstance(value, date):
         return value.isoformat()
-    if isinstance(value, timedelta):  # MySQL TIME columns
+    if isinstance(value, timedelta):
         total = int(value.total_seconds())
         return f"{total // 3600:02d}:{(total % 3600) // 60:02d}:{total % 60:02d}"
     return value

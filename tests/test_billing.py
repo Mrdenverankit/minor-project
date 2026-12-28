@@ -245,3 +245,116 @@ def test_receptionist_can_record_bill_payment(client, monkeypatch):
 
     assert response.status_code == 201
     assert called["role"] == "receptionist"
+
+
+def test_bill_lookup_with_for_update_finds_existing_bill(monkeypatch):
+    import database
+
+    class Collection:
+        def find(self, query):
+            return [{
+                "id": 18,
+                "patient_id": 1,
+                "total_amount": "42.00",
+                "status": "Unpaid",
+            }]
+
+    class Database:
+        bills = Collection()
+
+        def __getitem__(self, name):
+            return getattr(self, name)
+
+    monkeypatch.setattr(database, "get_db", Database)
+
+    assert database.query_one(
+        "SELECT id, patient_id, total_amount, status FROM bills WHERE id = %s FOR UPDATE",
+        (18,),
+    ) == {
+        "id": 18,
+        "patient_id": 1,
+        "total_amount": "42.00",
+        "status": "Unpaid",
+    }
+
+
+def test_empty_payment_sum_returns_zero(monkeypatch):
+    import database
+
+    class Collection:
+        def find(self, query):
+            return []
+
+    class Database:
+        payments = Collection()
+
+        def __getitem__(self, name):
+            return getattr(self, name)
+
+    monkeypatch.setattr(database, "get_db", Database)
+
+    assert database.query_one(
+        """SELECT COALESCE(SUM(amount), 0) AS paid
+           FROM payments WHERE bill_id = %s AND status = 'Success'""",
+        (18,),
+    ) == {"paid": 0}
+
+
+def test_patient_sees_doctor_prescription_with_medicine_details(monkeypatch):
+    from types import SimpleNamespace
+    from services import operations_service
+
+    class Collection:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def find(self, query=None):
+            query = query or {}
+            return [
+                row.copy()
+                for row in self.rows
+                if all(row.get(key) == value for key, value in query.items())
+            ]
+
+        def find_one(self, query):
+            return next(iter(self.find(query)), None)
+
+    db = SimpleNamespace(
+        prescriptions=Collection([
+            {
+                "id": 11,
+                "patient_id": 1,
+                "doctor_id": 2,
+                "prescription_code": "RX-TEST",
+                "issued_date": "2026-12-28",
+                "instructions": "Take after food",
+            },
+            {
+                "id": 12,
+                "patient_id": 9,
+                "doctor_id": 2,
+                "prescription_code": "RX-OTHER",
+                "issued_date": "2026-12-28",
+            },
+        ]),
+        patients=Collection([{"id": 1, "full_name": "Patient One"}]),
+        doctors=Collection([{"id": 2, "user_id": 20}]),
+        users=Collection([{"id": 20, "full_name": "Doctor One"}]),
+        prescription_medicines=Collection([{
+            "prescription_id": 11,
+            "medicine_id": 5,
+            "dosage": "1 tablet",
+            "frequency": "Twice daily",
+            "duration_days": 3,
+        }]),
+        medicines=Collection([{"id": 5, "name": "Medicine A"}]),
+    )
+    monkeypatch.setattr(operations_service, "get_db", lambda: db)
+    monkeypatch.setattr(operations_service, "_patient_id", lambda user_id: 1)
+
+    prescriptions = operations_service.list_prescriptions("patient", 4)
+
+    assert len(prescriptions) == 1
+    assert prescriptions[0]["patient_id"] == 1
+    assert prescriptions[0]["doctor_name"] == "Doctor One"
+    assert prescriptions[0]["medicines"] == "Medicine A (1 tablet, Twice daily, 3 days)"

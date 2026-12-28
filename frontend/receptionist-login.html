@@ -3,30 +3,57 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5faf8">
   <title>Reception Sign In | Healthcare Management System</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth-pages.css">
 </head>
-<body data-login-role="receptionist">
-  <div class="auth-wrapper">
-    <div class="auth-card">
-      <div class="brand">
-        <img class="brand-icon" src="assets/hms-logo.svg" alt="HMS logo">
-        <h1>Reception Sign In</h1>
-        <p>Approve appointments and record patient check-ins</p>
+<body class="auth-page" data-login-role="receptionist" data-auth-role="receptionist">
+  <main class="auth-shell">
+    <aside class="auth-visual">
+      <img class="auth-photo" src="assets/hospital-facility.jpg" alt="A bright and welcoming hospital reception area">
+      <a class="auth-brand" href="index.html"><img src="assets/hms-logo.svg" alt=""><span>HMS<span class="brand-period">.</span></span></a>
+      <div class="visual-copy">
+        <p class="visual-eyebrow">Front desk workspace</p>
+        <h2>Every visit starts with a warm welcome.</h2>
+        <p>Coordinate appointments and help patients check in with confidence.</p>
       </div>
-      <div id="alert" class="alert" role="alert"></div>
-      <form id="loginForm" novalidate>
-        <div class="form-group"><label for="email">Receptionist email</label><input type="email" id="email" autocomplete="username" required><div class="field-error" id="emailError"></div></div>
-        <div class="form-group"><label for="password">Password</label><input type="password" id="password" autocomplete="current-password" required><div class="field-error" id="passwordError"></div></div>
-        <button type="submit" class="btn" id="loginBtn">Reception sign in</button>
-      </form>
-      <div class="auth-links">
-        <a href="receptionist-register.html">Create receptionist account</a><br><br>
-        <a href="login.html">Patient or other staff sign in</a><br><br>
-        <a href="#" id="forgotLink">Forgot password?</a>
+      <span class="visual-caption">Reception portal</span>
+    </aside>
+
+    <section class="auth-content" aria-labelledby="authTitle">
+      <div class="auth-card">
+        <a class="mobile-brand" href="index.html"><img src="assets/hms-logo.svg" alt=""><span>HMS<span class="brand-period">.</span></span></a>
+        <p class="form-eyebrow">Front desk workspace</p>
+        <h1 id="authTitle">Reception sign in</h1>
+        <p class="form-intro">Approve appointments and record patient check-ins.</p>
+        <div id="alert" class="alert" role="alert"></div>
+        <form id="loginForm" novalidate>
+          <div class="form-group">
+            <label for="email">Receptionist email</label>
+            <input type="email" id="email" name="email" autocomplete="username" placeholder="you@example.com" required>
+            <div class="field-error" id="emailError"></div>
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Enter your password" required>
+            <div class="field-error" id="passwordError"></div>
+          </div>
+          <div class="forgot-row"><a href="#" id="forgotLink">Forgot password?</a></div>
+          <button type="submit" class="btn" id="loginBtn">Reception sign in</button>
+        </form>
+        <div class="auth-links">
+          <p class="account-prompt">New to the team? <a href="receptionist-register.html">Create a receptionist account</a></p>
+          <div class="staff-links">
+            <span>Other sign-in options</span>
+            <a href="login.html">Patient / staff</a>
+            <a href="doctor-login.html">Doctor</a>
+            <a href="admin-login.html">Administrator</a>
+          </div>
+        </div>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
   <script src="js/api.js"></script>
   <script src="js/login.js"></script>
 </body>
