@@ -121,17 +121,3 @@ python -m pytest -q
 
 Route tests mock the database-facing services and do not need a configured MongoDB
 instance.
-
-## Migrate existing MySQL data to MongoDB
-
-The one-time migration utility copies every source table and row, including users,
-doctor/receptionist/admin profiles, patients, appointments and billing records:
-
-```powershell
-Set-Location backend
-$env:MYSQL_PASSWORD="your-mysql-root-password"
-python -m utils.migrate_mysql_to_mongo
-```
-
-Optional source settings are `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, and
-`MYSQL_DATABASE`. The default database name is `healthcare_db`.

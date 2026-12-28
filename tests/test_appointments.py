@@ -80,7 +80,7 @@ def test_past_appointment_time_is_rejected():
         assert str(error) == "Appointment time cannot be in the past."
 
 
-def test_available_slots_accept_mysql_time_timedelta(monkeypatch):
+def test_available_slots_accept_time_timedelta(monkeypatch):
     from datetime import timedelta
     from services import operations_service
 
@@ -106,7 +106,7 @@ def test_available_slots_accept_mysql_time_timedelta(monkeypatch):
     assert [slot["value"] for slot in slots] == ["09:00", "09:30"]
 
 
-def test_time_conversion_supports_mysql_time_values():
+def test_time_conversion_supports_timedelta_values():
     from datetime import time, timedelta
     from services.operations_service import _as_time
 
