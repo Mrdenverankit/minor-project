@@ -41,6 +41,14 @@ def create_app():
         allow_headers=["Content-Type", "X-Requested-With"],
     )
 
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
+        return response
+
     @app.get("/")
     def frontend_home():
         return send_from_directory(Config.FRONTEND_FOLDER, "index.html")
